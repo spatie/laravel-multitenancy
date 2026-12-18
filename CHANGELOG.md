@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-multitenancy` will be documented in this file
 
+## 4.4.0 - 2026-12-18
+
+### What's changed
+
+* Add the opt-in `ForgetScopedInstancesTask` to prevent scoped services and cached facade roots from reusing another tenant's data in tenant-aware commands and tenant collections. Thanks to @webard for #658.
+* Document how to enable the task, preserve selected services, and handle nested tenant switches. Existing applications keep their current behavior unless they enable the task.
+* Fix the RoadRunner archive download used by the test suite.
+
+The task preserves Laravel's context, deferred callbacks, and configured exceptions. Nested switches restore the original tenant with fresh scoped instances; they do not restore the previous service objects. Singletons and existing references are not reset.
+
+**Full changelog:** https://github.com/spatie/laravel-multitenancy/compare/4.3.2...4.4.0
+
 ## 4.3.2 - 2026-11-26
 
 ### Fixed
@@ -246,7 +258,7 @@ On the `sync` connection and through `dispatchSync()`, a job runs inside the req
 ### What's Changed
 
 * Update using-multiple-databases.md by @najbo in https://github.com/spatie/laravel-multitenancy/pull/584
-* [Bugfix]: Jobs with `ShouldBeEncrypted` need to be decrypted by @Joel-Jensen in https://github.com/spatie/laravel-multitenancy/pull/588
+* \[Bugfix\]: Jobs with `ShouldBeEncrypted` need to be decrypted by @Joel-Jensen in https://github.com/spatie/laravel-multitenancy/pull/588
 
 ### New Contributors
 
@@ -347,9 +359,9 @@ On the `sync` connection and through `dispatchSync()`, a job runs inside the req
 
 ### What's Changed
 
-- [no ci] Fix typo in config comment by @inmanturbo in https://github.com/spatie/laravel-multitenancy/pull/454
-- [FIX] unmatched double quote (typo) by @inmanturbo in https://github.com/spatie/laravel-multitenancy/pull/459
-- [FIX] Bind or forget current tenant by @raymadrona in https://github.com/spatie/laravel-multitenancy/pull/471
+- \[no ci\] Fix typo in config comment by @inmanturbo in https://github.com/spatie/laravel-multitenancy/pull/454
+- \[FIX\] unmatched double quote (typo) by @inmanturbo in https://github.com/spatie/laravel-multitenancy/pull/459
+- \[FIX\] Bind or forget current tenant by @raymadrona in https://github.com/spatie/laravel-multitenancy/pull/471
 
 ### New Contributors
 
