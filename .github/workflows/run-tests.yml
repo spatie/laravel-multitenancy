@@ -78,9 +78,12 @@ jobs:
           composer update --${{ matrix.stability }} --prefer-dist --no-interaction
 
       - name: Download RoadRunner
-        run: vendor/bin/rr get-binary --no-config -n
+        run: |
+          gh release download v3.5.0 --repo roadrunner-server/roadrunner --pattern 'roadrunner-3.5.0-linux-amd64.tar.gz'
+          tar -xzf roadrunner-3.5.0-linux-amd64.tar.gz --strip-components=1 roadrunner-3.5.0-linux-amd64/rr
+          ./rr --version
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Execute tests
         run: vendor/bin/pest
