@@ -27,6 +27,17 @@ it('resolves scoped instances again for each tenant of a tenant aware command', 
         ->assertExitCode(0);
 });
 
+it('resolves scoped instances again for each tenant in a collection', function () {
+    $rememberedIds = [];
+
+    Tenant::all()->eachCurrent(function () use (&$rememberedIds) {
+        $rememberedIds[] = app(RememberedTenant::class)->id;
+    });
+
+    expect($rememberedIds)->toBe([$this->tenant->id, $this->anotherTenant->id]);
+    expect(app(RememberedTenant::class)->id)->toBeNull();
+});
+
 it('does not share scoped instances between the landlord and a tenant', function () {
     expect(app(RememberedTenant::class)->id)->toBeNull();
 
@@ -35,6 +46,28 @@ it('does not share scoped instances between the landlord and a tenant', function
     );
 
     expect(app(RememberedTenant::class)->id)->toBeNull();
+});
+
+it('leaves scoped instances unchanged when the task is not enabled', function () {
+    config()->set('multitenancy.switch_tenant_tasks', []);
+
+    $rememberedTenant = app(RememberedTenant::class);
+
+    $this->tenant->execute(
+        fn () => expect(app(RememberedTenant::class))->toBe($rememberedTenant)
+    );
+
+    expect(app(RememberedTenant::class))->toBe($rememberedTenant);
+});
+
+it('keeps singleton instances', function () {
+    app()->singleton('run-statistics', fn () => new stdClass());
+
+    $statistics = app('run-statistics');
+
+    $this->tenant->execute(fn () => expect(app('run-statistics'))->toBe($statistics));
+
+    expect(app('run-statistics'))->toBe($statistics);
 });
 
 it('keeps scoped instances when the tenant is already current', function () {
@@ -62,6 +95,35 @@ it('resolves facades of scoped instances again', function () {
     $this->tenant->makeCurrent();
 
     expect($facade::getFacadeRoot()->id)->toBe($this->tenant->id);
+});
+
+it('resolves scoped facades for the restored tenant after a nested switch throws', function () {
+    $facade = new class () extends Facade {
+        protected static function getFacadeAccessor(): string
+        {
+            return RememberedTenant::class;
+        }
+    };
+
+    expect($facade::getFacadeRoot()->id)->toBeNull();
+
+    $this->tenant->execute(function () use ($facade) {
+        $originalInstance = $facade::getFacadeRoot();
+
+        expect($originalInstance->id)->toBe($this->tenant->id);
+
+        expect(fn () => $this->anotherTenant->execute(function () use ($facade) {
+            expect($facade::getFacadeRoot()->id)->toBe($this->anotherTenant->id);
+
+            throw new RuntimeException('Tenant operation failed');
+        }))->toThrow(RuntimeException::class, 'Tenant operation failed');
+
+        expect(Tenant::current()->id)->toBe($this->tenant->id);
+        expect($facade::getFacadeRoot()->id)->toBe($this->tenant->id);
+        expect($facade::getFacadeRoot())->not->toBe($originalInstance);
+    });
+
+    expect($facade::getFacadeRoot()->id)->toBeNull();
 });
 
 it('keeps the context', function () {
@@ -99,4 +161,7 @@ it('keeps the scoped instances listed in except', function (string $abstract) {
         expect(app(RememberedTenant::class))->toBe($rememberedTenant);
         expect(app('remembered-tenant'))->toBe($rememberedTenant);
     });
+
+    expect(app(RememberedTenant::class))->toBe($rememberedTenant);
+    expect(app('remembered-tenant'))->toBe($rememberedTenant);
 })->with([RememberedTenant::class, 'remembered-tenant']);
