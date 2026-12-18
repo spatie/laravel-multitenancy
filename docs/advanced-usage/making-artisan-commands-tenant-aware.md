@@ -123,3 +123,5 @@ use TenantAware;
     }
 }
 ```
+
+Services registered with `scoped()` keep their instance between tenants too. Add the [`ForgetScopedInstancesTask`](/docs/laravel-multitenancy/v4/using-tasks-to-prepare-the-environment/forgetting-scoped-instances/) to resolve them again for each tenant.
